@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IDEA DETECTIVE AI</title>
+<style>
+:root{--gold:#d2b486;--bg:#0b0d12;--panel:#151922;--panel2:#1d2430;--line:#303847;--text:#f4f2ed;--muted:#a7adba}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#292317 0,#0b0d12 52%);color:var(--text);font:16px/1.5 system-ui,Segoe UI,Arial,sans-serif}
+.shell{max-width:900px;min-height:100vh;margin:auto;padding:18px;display:flex;flex-direction:column}
+header{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0 17px}
+.mark{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#e7d4b1,#9b7845);display:grid;place-items:center;font-size:25px;color:#15120d}
+h1{font-size:clamp(20px,4vw,28px);margin:0;letter-spacing:.4px}header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.panel{margin:14px 0;padding:12px;background:#151922e8;border:1px solid var(--line);border-radius:14px}
+summary{cursor:pointer;color:var(--gold);font-weight:700}small{display:block;color:var(--muted);margin:7px 0 10px}
+.keyrow{display:flex;gap:8px;flex-wrap:wrap}input,textarea,button{font:inherit;border-radius:11px;border:1px solid var(--line);padding:11px 13px;background:var(--panel2);color:var(--text)}
+input{flex:1;min-width:190px}button{cursor:pointer;background:var(--gold);color:#17130d;border:0;font-weight:700}button:disabled{opacity:.5;cursor:not-allowed}
+#chat{flex:1;display:flex;flex-direction:column;gap:12px;padding:12px 0;min-height:300px}
+.intro{background:linear-gradient(135deg,#201c15,#151922);border:1px solid #4a3c27;border-radius:17px;padding:16px}
+.intro h2{margin:0 0 6px;font-size:20px}.intro p{margin:0;color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chip{border:1px solid #594a31;background:#292318;color:var(--gold);border-radius:999px;padding:8px 11px;font-size:13px;cursor:pointer}
+.msg{max-width:92%;padding:13px 15px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}.user{align-self:flex-end;background:#665338;color:#fff7e9}
+.composer{display:flex;gap:8px;border-top:1px solid var(--line);padding:12px 0 4px}textarea{flex:1;min-height:52px;max-height:140px;resize:vertical}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:9px}
+@media(max-width:560px){.shell{padding:12px}.msg{max-width:98%}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header><div class="mark">🕵️</div><div><h1>IDEA DETECTIVE AI</h1><p>Don't just dream it. Test it.</p></div></header>
+<details class="panel" open>
+<summary>Connect Gemini (API key)</summary>
+<small>For personal local testing, add your Gemini API key. It is kept only in this page's memory and is not saved. Never publish this file with a key or share your key. API free-tier limits apply.</small>
+<div class="keyrow"><input id="key" type="password" placeholder="Paste Gemini API key here" autocomplete="off"><button id="connect">Connect</button></div>
+<small>Get an API key from Google AI Studio → API keys. Keep it private. This local demo is not intended for public hosting.</small>
+</details>
+<div id="chat">
+<div class="intro"><h2>🕵️ Welcome, founder!</h2><p>Share your business idea. I'll investigate the customers, opportunities, risks, ways to stand out, and a practical plan to test it.</p>
+<div class="chips"><span class="chip" data-prompt="I want to start a handmade bracelet business with ₹1,000.">Bracelet business</span><span class="chip" data-prompt="I want to sell handmade gifts online.">Handmade gifts</span><span class="chip" data-prompt="I have a business idea but don't know where to start.">Help me start</span></div>
+</div>
+</div>
+<div class="composer"><textarea id="prompt" rows="2" placeholder="Type your business idea..."></textarea><button id="send">Send ↗</button></div>
+<footer>AI analysis is an estimate, not a guarantee. Verify market facts before investing.</footer>
+</div>
+<script>
+const systemPrompt = `You are IDEA DETECTIVE AI, a friendly, candid, beginner-friendly business idea investigator. Tagline: Don't just dream it. Test it.
+When the user shares an idea, explain it, identify likely customers and problem solved, discuss differentiation, outline competitor research without inventing facts, give a SWOT, list plausible risks, suggest low-cost validation, outline how to seek first 10 customers, and create a practical 7-day action plan. Give rough costs in INR only with assumptions. Be honest, do not blindly praise, do not guarantee success, and clearly label assumptions versus verified facts. Ask one focused question if essential context is missing.`;
+let apiKey="", history=[];
+const chat=document.getElementById("chat"), promptBox=document.getElementById("prompt"), send=document.getElementById("send");
+function bubble(text,role){let d=document.createElement("div");d.className="msg "+role;d.textContent=text;chat.appendChild(d);d.scrollIntoView({behavior:"smooth",block:"end"});return d}
+document.getElementById("connect").onclick=()=>{const k=document.getElementById("key").value.trim();if(!k){alert("Please paste your API key.");return}apiKey=k;document.getElementById("connect").textContent="Connected ✓";bubble("Gemini connection is ready for this session. Tell me your business idea!","bot")};
+async function sendMessage(text){text=text.trim();if(!text||send.disabled)return;if(!apiKey){alert("First connect your Gemini API key in the panel above.");return}bubble(text,"user");promptBox.value="";history.push({role:"user",parts:[{text}]});send.disabled=true;send.textContent="Thinking…";const wait=bubble("Investigating your idea…","bot");
+try{
+const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+encodeURIComponent(apiKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:systemPrompt}]},contents:history,generationConfig:{temperature:0.7,maxOutputTokens:1800}})});
+const data=await res.json();if(!res.ok)throw new Error(data.error?.message||"Request failed. Check API key and quota.");
+const answer=data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("\n").trim()||"I couldn't create a reply. Please try again.";
+wait.textContent=answer;history.push({role:"model",parts:[{text:answer}]});
+}catch(e){wait.textContent="Connection error: "+e.message+"\nPlease check your API key, internet connection, and available free-tier quota.";history.pop();}
+finally{send.disabled=false;send.textContent="Send ↗";promptBox.focus()}
+}
+send.onclick=()=>sendMessage(promptBox.value);promptBox.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage(promptBox.value)}});
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{promptBox.value=c.dataset.prompt;promptBox.focus()});
+</script>
+</body>
+</html>
